@@ -27,6 +27,11 @@ type Usage struct {
 	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 }
 
+func ParseJsonlFile(path string) ([]*RawEntry, error) {
+	// TODO implement it
+	return nil, nil
+}
+
 func ParseSingleJSONLine(line string) (*RawEntry, error) {
 	var entry RawEntry
 	err := json.Unmarshal([]byte(line), &entry)
