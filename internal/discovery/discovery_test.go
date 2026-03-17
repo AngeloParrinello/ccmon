@@ -8,14 +8,16 @@ import (
 )
 
 func TestFindJSONLFiles_EmptyDirectory(t *testing.T) {
-	dir := t.TempDir()
-	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Dir(dir))
+	tempDir := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Dir(tempDir))
 	// Override to point at a subdir named "projects" that is empty.
-	projectsDir := filepath.Join(filepath.Dir(dir), "projects")
+	projectsDir := filepath.Join(filepath.Dir(tempDir), "projects")
+	// 0o755 = Unix permission mode (owner-group-others, rwxr-xr-x),
+	// which allows the test to create files inside it.
 	if err := os.MkdirAll(projectsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Dir(dir))
+	t.Setenv("CLAUDE_CONFIG_DIR", filepath.Dir(tempDir))
 
 	files, err := FindJSONLFiles()
 	if err != nil {
@@ -27,15 +29,16 @@ func TestFindJSONLFiles_EmptyDirectory(t *testing.T) {
 }
 
 func TestFindJSONLFiles_FlatDirectory(t *testing.T) {
-	base := t.TempDir()
-	projectsDir := filepath.Join(base, "projects")
+	tempDir := t.TempDir()
+	projectsDir := filepath.Join(tempDir, "projects")
 	if err := os.MkdirAll(projectsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CLAUDE_CONFIG_DIR", base)
+	t.Setenv("CLAUDE_CONFIG_DIR", tempDir)
 
 	names := []string{"a.jsonl", "b.jsonl", "c.jsonl"}
 	for _, name := range names {
+		// 0o644 = Unix permission mode (owner-group-others, rw-r--r--), which is sufficient for the test.
 		if err := os.WriteFile(filepath.Join(projectsDir, name), []byte("{}"), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -51,10 +54,10 @@ func TestFindJSONLFiles_FlatDirectory(t *testing.T) {
 }
 
 func TestFindJSONLFiles_NestedDirectories(t *testing.T) {
-	base := t.TempDir()
-	t.Setenv("CLAUDE_CONFIG_DIR", base)
+	tempDir := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", tempDir)
 
-	nested := filepath.Join(base, "projects", "hash123", "myproject")
+	nested := filepath.Join(tempDir, "projects", "hash123", "myproject")
 	if err := os.MkdirAll(nested, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -72,12 +75,12 @@ func TestFindJSONLFiles_NestedDirectories(t *testing.T) {
 }
 
 func TestFindJSONLFiles_MixedFileTypes(t *testing.T) {
-	base := t.TempDir()
-	projectsDir := filepath.Join(base, "projects")
+	tempDir := t.TempDir()
+	projectsDir := filepath.Join(tempDir, "projects")
 	if err := os.MkdirAll(projectsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CLAUDE_CONFIG_DIR", base)
+	t.Setenv("CLAUDE_CONFIG_DIR", tempDir)
 
 	allFiles := []string{"data.jsonl", "readme.txt", "config.json", "other.jsonl"}
 	for _, name := range allFiles {
@@ -102,15 +105,15 @@ func TestFindJSONLFiles_MixedFileTypes(t *testing.T) {
 
 func TestFindJSONLFiles_EnvVarOverride(t *testing.T) {
 	// Create two separate dirs to prove the env var wins.
-	customBase := t.TempDir()
-	customProjects := filepath.Join(customBase, "projects")
+	tempDir := t.TempDir()
+	customProjects := filepath.Join(tempDir, "projects")
 	if err := os.MkdirAll(customProjects, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(customProjects, "custom.jsonl"), []byte("{}"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CLAUDE_CONFIG_DIR", customBase)
+	t.Setenv("CLAUDE_CONFIG_DIR", tempDir)
 
 	files, err := FindJSONLFiles()
 	if err != nil {
@@ -135,26 +138,22 @@ func TestFindJSONLFiles_NonExistentDirectory(t *testing.T) {
 }
 
 func TestFindJSONLFiles_SortOrder(t *testing.T) {
-	base := t.TempDir()
-	projectsDir := filepath.Join(base, "projects")
+	tempDir := t.TempDir()
+	projectsDir := filepath.Join(tempDir, "projects")
 	if err := os.MkdirAll(projectsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("CLAUDE_CONFIG_DIR", base)
+	t.Setenv("CLAUDE_CONFIG_DIR", tempDir)
 
 	// Create files with deliberate mod-time ordering.
 	now := time.Now()
-	type fixture struct {
-		name    string
-		modTime time.Time
-	}
-	fixtures := []fixture{
+	fixtures := []fileEntry{
 		{"oldest.jsonl", now.Add(-2 * time.Hour)},
 		{"newest.jsonl", now},
 		{"middle.jsonl", now.Add(-1 * time.Hour)},
 	}
 	for _, f := range fixtures {
-		path := filepath.Join(projectsDir, f.name)
+		path := filepath.Join(projectsDir, f.path)
 		if err := os.WriteFile(path, []byte("{}"), 0o644); err != nil {
 			t.Fatal(err)
 		}
