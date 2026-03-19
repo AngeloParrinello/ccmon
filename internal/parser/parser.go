@@ -1,8 +1,11 @@
-package parser
+package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
+	"os"
 )
 
 type RawEntry struct {
@@ -28,7 +31,29 @@ type Usage struct {
 }
 
 func ParseJsonlFile(path string) ([]*RawEntry, error) {
-	// TODO implement it
+	fileHandle, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer fileHandle.Close()
+
+	scanner := bufio.NewReader(fileHandle)
+
+	for {
+		textLine, err := scanner.ReadString('\n')
+		if err == io.EOF {
+			if len(textLine) != 0 {
+				fmt.Println("Warning: last line does not end with a newline character")
+				fmt.Print(textLine) // Print last line if not empty
+			}
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		fmt.Print(textLine)
+	}
+
 	return nil, nil
 }
 
@@ -48,4 +73,16 @@ func ParseSingleJSONLine(line string) (*RawEntry, error) {
 	}
 
 	return &entry, nil
+}
+
+func main() {
+	entries, err := ParseJsonlFile("???")
+	if err != nil {
+		fmt.Printf("Error parsing JSONL file: %v\n", err)
+		return
+	}
+
+	for _, entry := range entries {
+		fmt.Printf("Parsed entry: %+v\n", entry)
+	}
 }
