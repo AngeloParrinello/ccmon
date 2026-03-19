@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 type RawEntry struct {
@@ -48,6 +49,11 @@ func ParseJsonlFile(path string) ([]*RawEntry, error) {
 			}
 			break
 		}
+
+		if strings.TrimSpace(textLine) == "" {
+			continue // Skip empty lines
+		}
+
 		if err != nil {
 			return nil, err
 		}
