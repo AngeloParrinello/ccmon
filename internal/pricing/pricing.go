@@ -2,7 +2,7 @@ package pricing
 
 import "github.com/AngeloParrinello/ccmon/internal/parser"
 
-// Price Model price per millions tokens
+// Price Model price per millions tokens in USD
 type Price struct {
 	Input         float32
 	Output        float32

@@ -5,17 +5,39 @@ import (
 	"strings"
 )
 
-func ModelNameNormalized(name string) (string, error) {
+type ModelName int
+
+const (
+	UnknownModel ModelName = iota
+	Opus
+	Sonnet
+	Haiku
+)
+
+func (m ModelName) String() string {
+	switch m {
+	case Opus:
+		return "Opus"
+	case Sonnet:
+		return "Sonnet"
+	case Haiku:
+		return "Haiku"
+	default:
+		return "Unknown"
+	}
+}
+
+func ModelNameNormalized(name string) (ModelName, error) {
 	lowerName := strings.ToLower(name)
 
 	switch {
 	case strings.Contains(lowerName, "opus"):
-		return "opus", nil
+		return Opus, nil
 	case strings.Contains(lowerName, "sonnet"):
-		return "sonnet", nil
+		return Sonnet, nil
 	case strings.Contains(lowerName, "haiku"):
-		return "haiku", nil
+		return Haiku, nil
 	default:
-		return "", errors.New("invalid model name")
+		return UnknownModel, errors.New("unknown model name: " + name)
 	}
 }
