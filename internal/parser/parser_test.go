@@ -58,9 +58,14 @@ func TestParseSingleJSONLine_ValidAssistantEntry(t *testing.T) {
 	if result.SessionID != "b3cebb0f-e3fe-46cb-8487-3387a9193ac4" {
 		t.Errorf("SessionID = %q, want %q", result.SessionID, "b3cebb0f-e3fe-46cb-8487-3387a9193ac4")
 	}
-	//if result.Timestamp != "2026-03-06T09:32:17Z" {
-	//	t.Errorf("Timestamp = %q, want %q", result.Timestamp, "2026-03-06T09:32:17Z")
-	//}
+	expectedTS, err := time.Parse(time.RFC3339, "2026-03-06T09:32:17Z")
+	if err != nil {
+		t.Fatalf("invalid test timestamp fixture: %v", err)
+	}
+
+	if !result.Timestamp.Equal(expectedTS) {
+		t.Errorf("Timestamp = %s, want %s", result.Timestamp.Format(time.RFC3339), expectedTS.Format(time.RFC3339))
+	}
 	if result.ParentUUID != "8f7fd400-905b-4d18-a9ef-b050b5a92ddc" {
 		t.Errorf("ParentUUID = %q, want %q", result.ParentUUID, "8f7fd400-905b-4d18-a9ef-b050b5a92ddc")
 	}
