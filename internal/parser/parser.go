@@ -11,11 +11,11 @@ import (
 )
 
 type RawEntry struct {
-	UUID       string   `json:"uuid"`
-	ParentUUID string   `json:"parentUuid"`
-	SessionID  string   `json:"sessionId"`
-	Timestamp  string   `json:"timestamp"` // ISO 8601 format (with Z suffix)
-	Message    *Message `json:"message"`
+	UUID       string    `json:"uuid"`
+	ParentUUID string    `json:"parentUuid"`
+	SessionID  string    `json:"sessionId"`
+	Timestamp  time.Time `json:"timestamp"` // ISO 8601 format (with Z suffix)
+	Message    *Message  `json:"message"`
 }
 
 type Message struct {
@@ -53,13 +53,13 @@ func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
 			break
 		}
 
+		if err != nil {
+			return nil, err
+		}
+
 		if strings.TrimSpace(textLine) == "" {
 			fmt.Println("Warning: empty line")
 			continue // Skip empty lines
-		}
-
-		if err != nil {
-			return nil, err
 		}
 
 		entry, err := ParseSingleJSONLine(textLine)
@@ -72,12 +72,7 @@ func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
 			continue
 		}
 
-		entryTime, err := time.Parse(time.RFC3339, entry.Timestamp)
-		if err != nil {
-			return nil, err
-		}
-
-		if entryTime.After(hoursBack) {
+		if entry.Timestamp.After(hoursBack) {
 			entries = append(entries, entry)
 		}
 	}
