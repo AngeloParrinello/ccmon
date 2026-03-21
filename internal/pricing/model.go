@@ -1,7 +1,7 @@
 package pricing
 
 import (
-	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -27,17 +27,18 @@ func (m ModelName) String() string {
 	}
 }
 
-func ModelNameNormalized(name string) (ModelName, error) {
+func ModelNameNormalized(name string) ModelName {
 	lowerName := strings.ToLower(name)
 
 	switch {
 	case strings.Contains(lowerName, "opus"):
-		return Opus, nil
+		return Opus
 	case strings.Contains(lowerName, "sonnet"):
-		return Sonnet, nil
+		return Sonnet
 	case strings.Contains(lowerName, "haiku"):
-		return Haiku, nil
+		return Haiku
 	default:
-		return UnknownModel, errors.New("unknown model name: " + name)
+		fmt.Println("Warning: unknown model name:", name, "defaulting to UnknownModel")
+		return UnknownModel
 	}
 }

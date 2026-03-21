@@ -64,7 +64,7 @@ func TestParseSingleJSONLine_ValidAssistantEntry(t *testing.T) {
 	}
 
 	if !result.Timestamp.Equal(expectedTS) {
-		t.Errorf("Timestamp = %s, want %s", result.Timestamp.Format(time.RFC3339), expectedTS.Format(time.RFC3339))
+		t.Errorf("Timestamp = %s, want %s", result.Timestamp, expectedTS)
 	}
 	if result.ParentUUID != "8f7fd400-905b-4d18-a9ef-b050b5a92ddc" {
 		t.Errorf("ParentUUID = %q, want %q", result.ParentUUID, "8f7fd400-905b-4d18-a9ef-b050b5a92ddc")
