@@ -1,4 +1,4 @@
-package main
+package parser
 
 import (
 	"bufio"
@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 )
 
 type RawEntry struct {
@@ -31,7 +32,9 @@ type Usage struct {
 	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 }
 
-func ParseJsonlFile(path string) ([]*RawEntry, error) {
+func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
+	var entries []*RawEntry
+
 	fileHandle, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -51,16 +54,34 @@ func ParseJsonlFile(path string) ([]*RawEntry, error) {
 		}
 
 		if strings.TrimSpace(textLine) == "" {
+			fmt.Println("Warning: empty line")
 			continue // Skip empty lines
 		}
 
 		if err != nil {
 			return nil, err
 		}
-		fmt.Print(textLine)
-	}
 
-	return nil, nil
+		entry, err := ParseSingleJSONLine(textLine)
+		if err != nil {
+			continue // silently skip bad lines
+		}
+
+		if entry == nil {
+			fmt.Println("Warning: empty entry")
+			continue
+		}
+
+		entryTime, err := time.Parse(time.RFC3339, entry.Timestamp)
+		if err != nil {
+			return nil, err
+		}
+
+		if entryTime.After(hoursBack) {
+			entries = append(entries, entry)
+		}
+	}
+	return entries, nil
 }
 
 func ParseSingleJSONLine(line string) (*RawEntry, error) {
@@ -71,24 +92,15 @@ func ParseSingleJSONLine(line string) (*RawEntry, error) {
 	}
 
 	if entry.Message == nil {
-		return nil, fmt.Errorf("message is empty")
+		fmt.Println("Warning: missing message")
+		return nil, nil
 	}
 
 	if entry.Message.Role != "assistant" {
-		return nil, fmt.Errorf("skipping entry with role: %s", entry.Message.Role)
+		fmt.Println("Warning: skipping entry with role:", entry.Message.Role)
+		return nil, nil
 	}
 
 	return &entry, nil
 }
 
-func main() {
-	entries, err := ParseJsonlFile("???")
-	if err != nil {
-		fmt.Printf("Error parsing JSONL file: %v\n", err)
-		return
-	}
-
-	for _, entry := range entries {
-		fmt.Printf("Parsed entry: %+v\n", entry)
-	}
-}
