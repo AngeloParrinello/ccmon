@@ -1,13 +1,8 @@
 package parser
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
-	"io"
-	"os"
-	"strings"
-	"time"
 )
 
 type RawEntry struct {
@@ -32,58 +27,6 @@ type Usage struct {
 	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 }
 
-func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
-	var entries []*RawEntry
-
-	fileHandle, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer fileHandle.Close()
-
-	scanner := bufio.NewReader(fileHandle)
-
-	for {
-		textLine, err := scanner.ReadString('\n')
-		if err == io.EOF {
-			if len(textLine) != 0 {
-				fmt.Println("Warning: last line does not end with a newline character")
-				fmt.Print(textLine) // Print last line if not empty
-			}
-			break
-		}
-
-		if strings.TrimSpace(textLine) == "" {
-			fmt.Println("Warning: empty line")
-			continue // Skip empty lines
-		}
-
-		if err != nil {
-			return nil, err
-		}
-
-		entry, err := ParseSingleJSONLine(textLine)
-		if err != nil {
-			continue // silently skip bad lines
-		}
-
-		if entry == nil {
-			fmt.Println("Warning: empty entry")
-			continue
-		}
-
-		entryTime, err := time.Parse(time.RFC3339, entry.Timestamp)
-		if err != nil {
-			return nil, err
-		}
-
-		if entryTime.After(hoursBack) {
-			entries = append(entries, entry)
-		}
-	}
-	return entries, nil
-}
-
 func ParseSingleJSONLine(line string) (*RawEntry, error) {
 	var entry RawEntry
 	err := json.Unmarshal([]byte(line), &entry)
@@ -92,15 +35,12 @@ func ParseSingleJSONLine(line string) (*RawEntry, error) {
 	}
 
 	if entry.Message == nil {
-		fmt.Println("Warning: missing message")
-		return nil, nil
+		return nil, fmt.Errorf("message is empty")
 	}
 
 	if entry.Message.Role != "assistant" {
-		fmt.Println("Warning: skipping entry with role:", entry.Message.Role)
-		return nil, nil
+		return nil, fmt.Errorf("skipping entry with role: %s", entry.Message.Role)
 	}
 
 	return &entry, nil
 }
-
