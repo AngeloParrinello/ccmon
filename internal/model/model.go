@@ -1,20 +1,20 @@
-package pricing
+package model
 
 import (
-	"fmt"
+	"log/slog"
 	"strings"
 )
 
-type ModelName int
+type Model int
 
 const (
-	UnknownModel ModelName = iota
+	UnknownModel Model = iota
 	Opus
 	Sonnet
 	Haiku
 )
 
-func (m ModelName) String() string {
+func (m Model) String() string {
 	switch m {
 	case Opus:
 		return "Opus"
@@ -27,7 +27,7 @@ func (m ModelName) String() string {
 	}
 }
 
-func ModelNameNormalized(name string) ModelName {
+func NormalizeModelName(name string) Model {
 	lowerName := strings.ToLower(name)
 
 	switch {
@@ -38,7 +38,7 @@ func ModelNameNormalized(name string) ModelName {
 	case strings.Contains(lowerName, "haiku"):
 		return Haiku
 	default:
-		fmt.Println("Warning: unknown model name:", name, "defaulting to UnknownModel")
+		slog.Warn("unknown model name, skipping", "model", name)
 		return UnknownModel
 	}
 }
