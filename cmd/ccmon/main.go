@@ -76,6 +76,7 @@ func runDailyView() error {
 		return err
 	}
 
+	// TODO: use Model across all the codebase instead of stringly-typed model names.
 	stats := make(map[string]display.ModelStats)
 	for _, e := range entries {
 		m := model.NormalizeModelName(e.Message.Model)
