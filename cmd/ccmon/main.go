@@ -40,6 +40,9 @@ func main() {
 	slog.SetDefault(slog.New(logHandler))
 
 	err = internalcli.Execute(
+		// For a CLI it's fine (it never times out or cancels)
+		// If in future we add file I/O, network calls, or long-running operations
+		// we might want to change this
 		context.Background(),
 		os.Args,
 		version,
