@@ -3,8 +3,8 @@ package parser
 import (
 	"bufio"
 	"encoding/json"
-	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"strings"
 	"time"
@@ -25,8 +25,8 @@ func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
 		textLine, err := scanner.ReadString('\n')
 		if err == io.EOF {
 			if len(textLine) != 0 {
-				fmt.Println("Warning: last line does not end with a newline character")
-				fmt.Print(textLine) // Print last line if not empty
+				slog.Debug("last line does not end with a newline character",
+					"line", textLine)
 			}
 			break
 		}
@@ -36,7 +36,7 @@ func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
 		}
 
 		if strings.TrimSpace(textLine) == "" {
-			fmt.Println("Warning: empty line")
+			slog.Debug("empty line, skipping")
 			continue // Skip empty lines
 		}
 
@@ -46,7 +46,7 @@ func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
 		}
 
 		if entry == nil {
-			fmt.Println("Warning: empty entry")
+			slog.Debug("entry is nil, skipping")
 			continue
 		}
 
@@ -65,12 +65,12 @@ func ParseSingleJSONLine(line string) (*RawEntry, error) {
 	}
 
 	if entry.Message == nil {
-		fmt.Println("Warning: missing message")
+		slog.Debug("Warning: missing message")
 		return nil, nil
 	}
 
 	if entry.Message.Role != "assistant" {
-		fmt.Println("Warning: skipping entry with role:", entry.Message.Role)
+		slog.Debug("Warning: skipping entry with role:", "line", entry.Message.Role)
 		return nil, nil
 	}
 

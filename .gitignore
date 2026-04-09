@@ -21,7 +21,6 @@ go.work.sum
 
 # Environment & secrets
 .env
-.env.*
 *.env
 
 # IDE
