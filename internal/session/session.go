@@ -6,7 +6,7 @@ import (
 	"github.com/AngeloParrinello/ccmon/internal/parser"
 )
 
-const BlockDuration = 5 * time.Hour
+const Duration = 5 * time.Hour
 
 type TokenCounts struct {
 	Input         int
@@ -37,7 +37,7 @@ type Session struct {
 	EndTime           time.Time
 	Entries           []*parser.RawEntry
 	IsActive          bool
-	IsGap             bool
+	IsGap             bool // A Gap session is a placeholder for periods of inactivity between real sessions
 	SentMessagesCount int
 	TokenCounts       TokenCounts
 	CostUSD           float64

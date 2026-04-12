@@ -18,18 +18,18 @@ func entry(timestamp time.Time, model string, inputTokens int, outputTokens int)
 	}
 }
 
-func TestGroupIntoBlocks_EmptyInput(t *testing.T) {
+func TestGroupIntoSessions_EmptyInput(t *testing.T) {
 	if got := GroupIntoSessions(nil); got != nil {
 		t.Fatalf("expected nil, got %v", got)
 	}
 }
 
-func TestGroupIntoBlocks_SingleEntry(t *testing.T) {
+func TestGroupIntoSessions_SingleEntry(t *testing.T) {
 	timestamp := time.Date(2026, 6, 1, 10, 37, 0, 0, time.UTC)
 	sessions := GroupIntoSessions([]*parser.RawEntry{entry(timestamp, "claude-opus", 100, 50)})
 
 	if len(sessions) != 1 {
-		t.Fatalf("expected 1 block, got %d", len(sessions))
+		t.Fatalf("expected 1 session, got %d", len(sessions))
 	}
 	session := sessions[0]
 	want := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
@@ -47,7 +47,7 @@ func TestGroupIntoBlocks_SingleEntry(t *testing.T) {
 	}
 }
 
-func TestGroupIntoBlocks_EntriesWithin5HoursGrouped(t *testing.T) {
+func TestGroupIntoSessions_EntriesWithin5HoursGrouped(t *testing.T) {
 	start := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
 	entries := []*parser.RawEntry{
 		entry(start, "claude-opus", 10, 5),
@@ -57,7 +57,7 @@ func TestGroupIntoBlocks_EntriesWithin5HoursGrouped(t *testing.T) {
 
 	sessions := GroupIntoSessions(entries)
 	if len(sessions) != 1 {
-		t.Fatalf("expected 1 block, got %d", len(sessions))
+		t.Fatalf("expected 1 session, got %d", len(sessions))
 	}
 	session := sessions[0]
 	if session.SentMessagesCount != 3 {
@@ -78,7 +78,7 @@ func TestGroupIntoBlocks_EntriesWithin5HoursGrouped(t *testing.T) {
 	}
 }
 
-func TestGroupIntoBlocks_EntryPastEndTimeStartsNewBlock(t *testing.T) {
+func TestGroupIntoSessions_EntryPastEndTimeStartsNewSession(t *testing.T) {
 	start := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
 	entries := []*parser.RawEntry{
 		entry(start, "claude-opus", 10, 5),
@@ -88,11 +88,11 @@ func TestGroupIntoBlocks_EntryPastEndTimeStartsNewBlock(t *testing.T) {
 
 	sessions := GroupIntoSessions(entries)
 	if len(sessions) != 2 {
-		t.Fatalf("expected 2 blocks, got %d", len(sessions))
+		t.Fatalf("expected 2 sessions, got %d", len(sessions))
 	}
 }
 
-func TestGroupIntoBlocks_LargeGapBetweenEntriesCreatesNewBlock(t *testing.T) {
+func TestGroupIntoSessions_LargeGapBetweenEntriesCreatesNewSession(t *testing.T) {
 	t1 := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
 	t2 := t1.Add(6 * time.Hour)
 	entries := []*parser.RawEntry{
@@ -101,15 +101,15 @@ func TestGroupIntoBlocks_LargeGapBetweenEntriesCreatesNewBlock(t *testing.T) {
 	}
 	sessions := GroupIntoSessions(entries)
 	if len(sessions) != 2 {
-		t.Fatalf("expected 2 blocks, got %d", len(sessions))
+		t.Fatalf("expected 2 sessions, got %d", len(sessions))
 	}
 	if !sessions[1].StartTime.Equal(t2.Truncate(time.Hour)) {
-		t.Errorf("second block start: got %v, want %v",
+		t.Errorf("second session start: got %v, want %v",
 			sessions[1].StartTime, t2.Truncate(time.Hour))
 	}
 }
 
-func TestGroupIntoBlocks_BlockStartRoundedDownToHour(t *testing.T) {
+func TestGroupIntoSessions_SessionStartRoundedDownToHour(t *testing.T) {
 	timestamp := time.Date(2026, 6, 1, 10, 42, 17, 0, time.UTC)
 	entries := []*parser.RawEntry{
 		entry(timestamp, "claude-opus", 10, 5),
@@ -121,5 +121,73 @@ func TestGroupIntoBlocks_BlockStartRoundedDownToHour(t *testing.T) {
 	}
 	if !sessions[0].EndTime.Equal(expectedStartingTime.Add(5 * time.Hour)) {
 		t.Errorf("EndTime: got %v, want %v", sessions[0].EndTime, expectedStartingTime.Add(5*time.Hour))
+	}
+}
+
+func TestInsertGapSessions_NilInput(t *testing.T) {
+	if got := InsertGapSessions(nil); got != nil {
+		t.Fatalf("expected nil, got %v", got)
+	}
+}
+
+func TestInsertGapSessions_SingleSession(t *testing.T) {
+	session := &Session{
+		StartTime: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
+		EndTime:   time.Date(2026, 6, 1, 15, 0, 0, 0, time.UTC),
+	}
+	got := InsertGapSessions([]*Session{session})
+	if len(got) != 1 {
+		t.Fatalf("expected 1, got %d", len(got))
+	}
+}
+
+func TestInsertGapSessions_AdjacentSessions_NoGap(t *testing.T) {
+	t1 := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	sessions := []*Session{
+		{StartTime: t1, EndTime: t1.Add(5 * time.Hour)},
+		{StartTime: t1.Add(5 * time.Hour), EndTime: t1.Add(10 * time.Hour)},
+	}
+	got := InsertGapSessions(sessions)
+	if len(got) != 2 {
+		t.Fatalf("expected 2 (no gap inserted), got %d", len(got))
+	}
+}
+
+func TestInsertGapSessions_GapInserted(t *testing.T) {
+	t1 := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	sessions := []*Session{
+		{StartTime: t1, EndTime: t1.Add(5 * time.Hour)},
+		{StartTime: t1.Add(7 * time.Hour), EndTime: t1.Add(12 * time.Hour)},
+	}
+	got := InsertGapSessions(sessions)
+	if len(got) != 3 {
+		t.Fatalf("expected 3 (gap inserted), got %d", len(got))
+	}
+	gap := got[1]
+	if !gap.IsGap {
+		t.Error("middle session should be gap")
+	}
+	if !gap.StartTime.Equal(t1.Add(5 * time.Hour)) {
+		t.Errorf("gap StartTime: got %v, want %v", gap.StartTime, t1.Add(5*time.Hour))
+	}
+	if !gap.EndTime.Equal(t1.Add(7 * time.Hour)) {
+		t.Errorf("gap EndTime: got %v, want %v", gap.EndTime, t1.Add(7*time.Hour))
+	}
+}
+
+func TestInsertGapSessions_MultipleGaps(t *testing.T) {
+	t1 := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	sessions := []*Session{
+		{StartTime: t1, EndTime: t1.Add(5 * time.Hour)},
+		{StartTime: t1.Add(7 * time.Hour), EndTime: t1.Add(12 * time.Hour)},
+		{StartTime: t1.Add(15 * time.Hour), EndTime: t1.Add(20 * time.Hour)},
+	}
+	got := InsertGapSessions(sessions)
+	// 3 real + 2 gaps = 5
+	if len(got) != 5 {
+		t.Fatalf("expected 5, got %d", len(got))
+	}
+	if !got[1].IsGap || !got[3].IsGap {
+		t.Error("positions 1 and 3 should be gaps")
 	}
 }

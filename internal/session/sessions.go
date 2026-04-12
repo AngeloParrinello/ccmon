@@ -9,6 +9,31 @@ import (
 	"github.com/AngeloParrinello/ccmon/internal/pricing"
 )
 
+// InsertGapSessions inserts gap sessions between real sessions where there is
+// time between one session's EndTime and the next session's StartTime.
+func InsertGapSessions(sessions []*Session) []*Session {
+	if len(sessions) < 2 {
+		return sessions
+	}
+	sessionsWithGaps := make([]*Session, 0, len(sessions))
+	for i, session := range sessions {
+		sessionsWithGaps = append(sessionsWithGaps, session)
+		if i < len(sessions)-1 {
+			nextSession := sessions[i+1]
+			if nextSession.StartTime.After(session.EndTime) {
+				sessionsWithGaps = append(sessionsWithGaps, &Session{
+					ID:        session.EndTime.Format(time.RFC3339),
+					StartTime: session.EndTime,
+					EndTime:   nextSession.StartTime,
+					IsGap:     true,
+				})
+			}
+		}
+	}
+	return sessionsWithGaps
+}
+
+// GroupIntoSessions takes a list of RawEntries and groups them into sessions based on their timestamps.
 func GroupIntoSessions(entries []*parser.RawEntry) []*Session {
 	var sessions []*Session
 	var currentSession *Session
@@ -18,13 +43,13 @@ func GroupIntoSessions(entries []*parser.RawEntry) []*Session {
 		// if the current session is nil or
 		// the entry timestamp is after the current session's end time or
 		// the entry timestamp is more than 5 hours after the last entry timestamp, start a new session
-		if currentSession == nil || !entry.Timestamp.Before(currentSession.EndTime) || entry.Timestamp.Sub(lastTimestamp) >= BlockDuration {
+		if currentSession == nil || !entry.Timestamp.Before(currentSession.EndTime) || entry.Timestamp.Sub(lastTimestamp) >= Duration {
 			// we round down the starting time to the nearest hour
 			start := entry.Timestamp.Truncate(time.Hour)
 			currentSession = &Session{
 				ID:            start.Format(time.RFC3339),
 				StartTime:     start,
-				EndTime:       start.Add(BlockDuration),
+				EndTime:       start.Add(Duration),
 				PerModelStats: map[string]ModelStats{},
 			}
 			sessions = append(sessions, currentSession)
