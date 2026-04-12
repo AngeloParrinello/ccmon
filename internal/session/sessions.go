@@ -36,11 +36,9 @@ func InsertGapSessions(sessions []*Session) []*Session {
 
 // MarkActiveSession sets IsActive=true on the non-gap session whose window
 // contains now (StartTime <= now < EndTime). At most one session is marked.
-// Assumes sessions are in ascending order (as produced by GroupIntoSessions).
-func MarkActiveSession(sessions []*Session) {
-	now := time.Now().UTC()
-	for i := len(sessions) - 1; i >= 0; i-- {
-		session := sessions[i]
+// It should always be the last non-gap session.
+func MarkActiveSession(sessions []*Session, now time.Time) {
+	for _, session := range sessions {
 		if session.IsGap {
 			continue
 		}
