@@ -9,6 +9,31 @@ import (
 	"github.com/AngeloParrinello/ccmon/internal/pricing"
 )
 
+// InsertGapSessions inserts gap sessions between real sessions where there is
+// time between one session's EndTime and the next session's StartTime.
+func InsertGapSessions(sessions []*Session) []*Session {
+	// if there is only one session, we return the input array
+	if len(sessions) < 2 {
+		return sessions
+	}
+	sessionsWithGaps := make([]*Session, 0, len(sessions))
+	for i, session := range sessions {
+		sessionsWithGaps = append(sessionsWithGaps, session)
+		if i < len(sessions)-1 {
+			nextSession := sessions[i+1]
+			if nextSession.StartTime.After(session.EndTime) {
+				sessionsWithGaps = append(sessionsWithGaps, &Session{
+					ID:        session.EndTime.Format(time.RFC3339),
+					StartTime: session.EndTime,
+					EndTime:   nextSession.StartTime,
+					IsGap:     true,
+				})
+			}
+		}
+	}
+	return sessionsWithGaps
+}
+
 func GroupIntoSessions(entries []*parser.RawEntry) []*Session {
 	var sessions []*Session
 	var currentSession *Session
