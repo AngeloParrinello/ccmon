@@ -18,6 +18,8 @@ func entry(timestamp time.Time, model string, inputTokens int, outputTokens int)
 	}
 }
 
+// -------------- GroupIntoSessions test ---------------------------
+
 func TestGroupIntoSessions_EmptyInput(t *testing.T) {
 	if got := GroupIntoSessions(nil); got != nil {
 		t.Fatalf("expected nil, got %v", got)
@@ -124,6 +126,8 @@ func TestGroupIntoSessions_SessionStartRoundedDownToHour(t *testing.T) {
 	}
 }
 
+// -------------- InsertGapSessions test ---------------------------
+
 func TestInsertGapSessions_NilInput(t *testing.T) {
 	if got := InsertGapSessions(nil); got != nil {
 		t.Fatalf("expected nil, got %v", got)
@@ -189,5 +193,90 @@ func TestInsertGapSessions_MultipleGaps(t *testing.T) {
 	}
 	if !got[1].IsGap || !got[3].IsGap {
 		t.Error("positions 1 and 3 should be gaps")
+	}
+}
+
+// -------------- MarkActiveSession test ---------------------------
+
+func TestMarkActiveSession_NowWithinSession(t *testing.T) {
+	startingTime := time.Now().UTC().Add(-time.Hour)
+	sessions := []*Session{
+		{StartTime: startingTime, EndTime: startingTime.Add(Duration)},
+	}
+	MarkActiveSession(sessions)
+	if !sessions[0].IsActive {
+		t.Error("session should be active")
+	}
+}
+
+func TestMarkActiveSession_NowAtStartTime(t *testing.T) {
+	timestamp := time.Now().UTC()
+	sessions := []*Session{
+		{StartTime: timestamp, EndTime: timestamp.Add(Duration)},
+	}
+	MarkActiveSession(sessions)
+	if !sessions[0].IsActive {
+		t.Error("session at exact StartTime should be active")
+	}
+}
+
+func TestMarkActiveSession_NowAtEndTime(t *testing.T) {
+	timestamp := time.Now().UTC().Add(-Duration)
+	sessions := []*Session{
+		{StartTime: timestamp, EndTime: timestamp.Add(Duration)},
+	}
+	MarkActiveSession(sessions)
+	if sessions[0].IsActive {
+		t.Error("session at exact EndTime should NOT be active")
+	}
+}
+
+func TestMarkActiveSession_NowOutsideAll(t *testing.T) {
+	timestamp := time.Now().UTC().Add(-2 * Duration)
+	sessions := []*Session{
+		{StartTime: timestamp, EndTime: timestamp.Add(Duration)},
+	}
+	MarkActiveSession(sessions)
+	if sessions[0].IsActive {
+		t.Error("session should not be active")
+	}
+}
+
+func TestMarkActiveSession_SkipsGapSessions(t *testing.T) {
+	timestamp := time.Now().UTC().Add(-2 * Duration)
+	gap := &Session{
+		StartTime: timestamp,
+		EndTime:   timestamp.Add(Duration),
+		IsGap:     true,
+	}
+	expectedActive := &Session{
+		StartTime: timestamp.Add(Duration),
+		EndTime:   timestamp.Add(2 * Duration),
+	}
+	sessions := []*Session{gap, expectedActive}
+	MarkActiveSession(sessions)
+	if gap.IsActive {
+		t.Error("gap session must not be marked active")
+	}
+	if expectedActive.IsActive {
+		t.Error("real session outside now must not be marked active")
+	}
+}
+
+func TestMarkActiveSession_OnlyOneMarked(t *testing.T) {
+	timestamp := time.Now().UTC().Add(-Duration)
+	sessions := []*Session{
+		{StartTime: timestamp, EndTime: timestamp.Add(Duration)},
+		{StartTime: timestamp.Add(Duration), EndTime: timestamp.Add(2 * Duration)},
+	}
+	MarkActiveSession(sessions)
+	active := 0
+	for _, s := range sessions {
+		if s.IsActive {
+			active++
+		}
+	}
+	if active != 1 {
+		t.Errorf("expected exactly 1 active session, got %d", active)
 	}
 }
