@@ -1,6 +1,7 @@
 package session
 
 import (
+	"log/slog"
 	"strings"
 	"time"
 
@@ -31,6 +32,22 @@ func InsertGapSessions(sessions []*Session) []*Session {
 		}
 	}
 	return sessionsWithGaps
+}
+
+// MarkActiveSession sets IsActive=true on the non-gap session whose window
+// contains now (StartTime <= now < EndTime). At most one session is marked.
+// It should always be the last non-gap session.
+func MarkActiveSession(sessions []*Session, now time.Time) {
+	for _, session := range sessions {
+		if session.IsGap {
+			continue
+		}
+		if !now.Before(session.StartTime) && now.Before(session.EndTime) {
+			session.IsActive = true
+			return
+		}
+	}
+	slog.Warn("no active session found for now", "now", now.Format(time.RFC3339))
 }
 
 // GroupIntoSessions takes a list of RawEntries and groups them into sessions based on their timestamps.
