@@ -1,0 +1,125 @@
+package session
+
+import (
+	"testing"
+	"time"
+
+	"github.com/AngeloParrinello/ccmon/internal/parser"
+)
+
+func entry(timestamp time.Time, model string, inputTokens int, outputTokens int) *parser.RawEntry {
+	return &parser.RawEntry{
+		Timestamp: timestamp,
+		Message: &parser.Message{
+			Role:  "assistant",
+			Model: model,
+			Usage: &parser.Usage{InputTokens: inputTokens, OutputTokens: outputTokens},
+		},
+	}
+}
+
+func TestGroupIntoBlocks_EmptyInput(t *testing.T) {
+	if got := GroupIntoSessions(nil); got != nil {
+		t.Fatalf("expected nil, got %v", got)
+	}
+}
+
+func TestGroupIntoBlocks_SingleEntry(t *testing.T) {
+	timestamp := time.Date(2026, 6, 1, 10, 37, 0, 0, time.UTC)
+	sessions := GroupIntoSessions([]*parser.RawEntry{entry(timestamp, "claude-opus", 100, 50)})
+
+	if len(sessions) != 1 {
+		t.Fatalf("expected 1 block, got %d", len(sessions))
+	}
+	session := sessions[0]
+	want := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	if !session.StartTime.Equal(want) {
+		t.Errorf("StartTime: got %v, want %v (rounded down to hour)", session.StartTime, want)
+	}
+	if !session.EndTime.Equal(want.Add(5 * time.Hour)) {
+		t.Errorf("EndTime: got %v, want start+5h", session.EndTime)
+	}
+	if session.SentMessagesCount != 1 {
+		t.Errorf("SentMessagesCount: got %d, want 1", session.SentMessagesCount)
+	}
+	if session.TokenCounts.Input != 100 || session.TokenCounts.Output != 50 {
+		t.Errorf("TokenCounts: got %+v", session.TokenCounts)
+	}
+}
+
+func TestGroupIntoBlocks_EntriesWithin5HoursGrouped(t *testing.T) {
+	start := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	entries := []*parser.RawEntry{
+		entry(start, "claude-opus", 10, 5),
+		entry(start.Add(2*time.Hour), "claude-sonnet", 20, 10),
+		entry(start.Add(4*time.Hour+59*time.Minute), "claude-opus", 30, 15),
+	}
+
+	sessions := GroupIntoSessions(entries)
+	if len(sessions) != 1 {
+		t.Fatalf("expected 1 block, got %d", len(sessions))
+	}
+	session := sessions[0]
+	if session.SentMessagesCount != 3 {
+		t.Errorf("SentMessagesCount: got %d, want 3", session.SentMessagesCount)
+	}
+	if session.TokenCounts.Input != 60 || session.TokenCounts.Output != 30 {
+		t.Errorf("TokenCounts: got %+v", session.TokenCounts)
+	}
+	if _, ok := session.PerModelStats["opus"]; !ok {
+		t.Errorf("PerModelStats missing opus: %v", session.PerModelStats)
+	}
+	if _, ok := session.PerModelStats["sonnet"]; !ok {
+		t.Errorf("PerModelStats missing sonnet: %v", session.PerModelStats)
+	}
+	if session.PerModelStats["opus"].TokenCounts.Input != 40 {
+		t.Errorf("per-model opus input: got %d, want 40",
+			session.PerModelStats["opus"].TokenCounts.Input)
+	}
+}
+
+func TestGroupIntoBlocks_EntryPastEndTimeStartsNewBlock(t *testing.T) {
+	start := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	entries := []*parser.RawEntry{
+		entry(start, "claude-opus", 10, 5),
+		// gap is only 1m but this entry is past the 5h window
+		entry(start.Add(5*time.Hour+1*time.Minute), "claude-opus", 20, 10),
+	}
+
+	sessions := GroupIntoSessions(entries)
+	if len(sessions) != 2 {
+		t.Fatalf("expected 2 blocks, got %d", len(sessions))
+	}
+}
+
+func TestGroupIntoBlocks_LargeGapBetweenEntriesCreatesNewBlock(t *testing.T) {
+	t1 := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	t2 := t1.Add(6 * time.Hour)
+	entries := []*parser.RawEntry{
+		entry(t1, "claude-opus", 10, 5),
+		entry(t2, "claude-opus", 20, 10),
+	}
+	sessions := GroupIntoSessions(entries)
+	if len(sessions) != 2 {
+		t.Fatalf("expected 2 blocks, got %d", len(sessions))
+	}
+	if !sessions[1].StartTime.Equal(t2.Truncate(time.Hour)) {
+		t.Errorf("second block start: got %v, want %v",
+			sessions[1].StartTime, t2.Truncate(time.Hour))
+	}
+}
+
+func TestGroupIntoBlocks_BlockStartRoundedDownToHour(t *testing.T) {
+	timestamp := time.Date(2026, 6, 1, 10, 42, 17, 0, time.UTC)
+	entries := []*parser.RawEntry{
+		entry(timestamp, "claude-opus", 10, 5),
+	}
+	sessions := GroupIntoSessions(entries)
+	expectedStartingTime := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+	if !sessions[0].StartTime.Equal(expectedStartingTime) {
+		t.Errorf("StartTime: got %v, want %v", sessions[0].StartTime, expectedStartingTime)
+	}
+	if !sessions[0].EndTime.Equal(expectedStartingTime.Add(5 * time.Hour)) {
+		t.Errorf("EndTime: got %v, want %v", sessions[0].EndTime, expectedStartingTime.Add(5*time.Hour))
+	}
+}
