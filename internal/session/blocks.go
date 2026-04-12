@@ -1,0 +1,68 @@
+package session
+
+import (
+	"strings"
+	"time"
+
+	"github.com/AngeloParrinello/ccmon/internal/model"
+	"github.com/AngeloParrinello/ccmon/internal/parser"
+	"github.com/AngeloParrinello/ccmon/internal/pricing"
+)
+
+func GroupIntoSessions(entries []*parser.RawEntry) []*Session {
+	var sessions []*Session
+	var currentSession *Session
+	var lastTimestamp time.Time
+
+	for _, entry := range entries {
+		// if the current session is nil or
+		// the entry timestamp is after the current session's end time or
+		// the entry timestamp is more than 5 hours after the last entry timestamp, start a new session
+		if currentSession == nil || !entry.Timestamp.Before(currentSession.EndTime) || entry.Timestamp.Sub(lastTimestamp) >= BlockDuration {
+			// we round down the starting time to the nearest hour
+			start := entry.Timestamp.Truncate(time.Hour)
+			currentSession = &Session{
+				ID:            start.Format(time.RFC3339),
+				StartTime:     start,
+				EndTime:       start.Add(BlockDuration),
+				PerModelStats: map[string]ModelStats{},
+			}
+			sessions = append(sessions, currentSession)
+		}
+		addEntry(currentSession, entry)
+		lastTimestamp = entry.Timestamp
+	}
+	return sessions
+}
+
+func addEntry(session *Session, entry *parser.RawEntry) {
+	session.Entries = append(session.Entries, entry)
+	session.SentMessagesCount++
+
+	// skip the entries with no message or usage, as they don't contribute to the token counts or cost
+	if entry.Message == nil || entry.Message.Usage == nil {
+		return
+	}
+	entryUsage := entry.Message.Usage
+
+	session.TokenCounts.Input += entryUsage.InputTokens
+	session.TokenCounts.Output += entryUsage.OutputTokens
+	session.TokenCounts.CacheCreation += entryUsage.CacheCreationInputTokens
+	session.TokenCounts.CacheRead += entryUsage.CacheReadInputTokens
+
+	name := strings.ToLower(model.NormalizeModelName(entry.Message.Model).String())
+	cost := float64(pricing.CalculateCost(entryUsage, name))
+	session.CostUSD += cost
+
+	modelStats, ok := session.PerModelStats[name]
+	// if the model is not already in the session's PerModelStats, initialize it with zero values
+	if !ok {
+		modelStats = ModelStats{}
+	}
+	modelStats.TokenCounts.Input += entryUsage.InputTokens
+	modelStats.TokenCounts.Output += entryUsage.OutputTokens
+	modelStats.TokenCounts.CacheCreation += entryUsage.CacheCreationInputTokens
+	modelStats.TokenCounts.CacheRead += entryUsage.CacheReadInputTokens
+	modelStats.CostUSD += cost
+	session.PerModelStats[name] = modelStats
+}
