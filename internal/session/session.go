@@ -15,17 +15,6 @@ type TokenCounts struct {
 	CacheRead     int
 }
 
-type BurnRate struct {
-	TokensPerMinute float64
-	CostPerHour     float64
-}
-
-type UsageProjection struct {
-	ProjectedTotalTokens int
-	ProjectedTotalCost   float64
-	RemainingMinutes     float64
-}
-
 type ModelStats struct {
 	TokenCounts TokenCounts
 	CostUSD     float64
@@ -41,6 +30,5 @@ type Session struct {
 	SentMessagesCount int
 	TokenCounts       TokenCounts
 	CostUSD           float64
-	BurnRate          BurnRate
 	PerModelStats     map[string]ModelStats
 }
