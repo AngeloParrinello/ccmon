@@ -277,8 +277,8 @@ func TestMarkActiveSession_OnlyOneMarked(t *testing.T) {
 	now := timestamp.Add(2 * time.Hour)
 	MarkActiveSession(sessions, now)
 	active := 0
-	for _, s := range sessions {
-		if s.IsActive {
+	for _, session := range sessions {
+		if session.IsActive {
 			active++
 		}
 	}
