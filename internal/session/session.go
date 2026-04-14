@@ -15,6 +15,10 @@ type TokenCounts struct {
 	CacheRead     int
 }
 
+func (tc TokenCounts) Total() int {
+	return tc.Input + tc.Output + tc.CacheCreation + tc.CacheRead
+}
+
 type ModelStats struct {
 	TokenCounts TokenCounts
 	CostUSD     float64
