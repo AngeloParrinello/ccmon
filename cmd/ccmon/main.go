@@ -62,10 +62,13 @@ func runWithConfig(cfg internalcli.Config) error {
 	switch cfg.View {
 	case internalcli.ViewSession:
 		return runSessionView()
+
 	case internalcli.ViewDaily:
 		return runDailyView()
+
 	case internalcli.ViewQuota:
 		return runQuotaView()
+
 	default:
 		return fmt.Errorf("unsupported view: %s", cfg.View)
 	}

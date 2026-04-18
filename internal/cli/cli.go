@@ -7,8 +7,6 @@ import (
 	"strings"
 
 	urfavecli "github.com/urfave/cli/v3"
-
-	"github.com/AngeloParrinello/ccmon/internal/plan"
 )
 
 const (
@@ -25,7 +23,6 @@ func getAllowedViews() []string {
 type Config struct {
 	View        string
 	ShowVersion bool
-	Plan        *plan.Plan
 }
 
 // Execute parses arguments and runs the selected view handler.
@@ -71,16 +68,6 @@ func NewCommand(
 				Value: ViewSession,
 				Usage: "select view mode (supported: session, daily, quota)",
 			},
-			&urfavecli.StringFlag{
-				Name:  "plan",
-				Value: "pro",
-				Usage: "subscription plan (pro, max5, max20, custom)",
-			},
-			&urfavecli.IntFlag{
-				Name:  "custom-limit-tokens",
-				Value: 0,
-				Usage: "token limit for custom plan (only used when --plan custom)",
-			},
 		},
 		Action: func(ctx context.Context, cmd *urfavecli.Command) error {
 			cfg := Config{
@@ -97,22 +84,9 @@ func NewCommand(
 				return err
 			}
 
-			p, err := resolvePlan(cmd.String("plan"), cmd.Int("custom-limit-tokens"))
-			if err != nil {
-				return err
-			}
-			cfg.Plan = p
-
 			return run(cfg)
 		},
 	}
-}
-
-func resolvePlan(name string, customTokenLimit int) (*plan.Plan, error) {
-	if name == "custom" && customTokenLimit > 0 {
-		return plan.CustomPlan(customTokenLimit, 50.00, 250), nil
-	}
-	return plan.GetPlan(name)
 }
 
 func validateView(view string) error {
