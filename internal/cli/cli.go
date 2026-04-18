@@ -12,11 +12,12 @@ import (
 )
 
 const (
-	ViewDaily = "daily"
+	ViewDaily   = "daily"
+	ViewSession = "session"
 )
 
 func getAllowedViews() []string {
-	return []string{ViewDaily}
+	return []string{ViewDaily, ViewSession}
 }
 
 // Config stores parsed CLI options.
@@ -66,8 +67,8 @@ func NewCommand(
 			},
 			&urfavecli.StringFlag{
 				Name:  "view",
-				Value: ViewDaily,
-				Usage: "select view mode (supported: daily)",
+				Value: ViewSession,
+				Usage: "select view mode (supported: session, daily)",
 			},
 			&urfavecli.StringFlag{
 				Name:  "plan",

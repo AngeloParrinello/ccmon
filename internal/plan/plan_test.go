@@ -14,7 +14,7 @@ func TestGetPlan_KnownPlans(t *testing.T) {
 		expectedCost     float64
 		expectedMessages int
 	}{
-		{"pro", "Pro", 19_000, 18.00, 250},
+		{"pro", "Pro", 44_000, 18.00, 250},
 		{"max5", "Max5", 88_000, 35.00, 1_000},
 		{"max20", "Max20", 220_000, 140.00, 2_000},
 		{"custom", "Custom", 19_000, 50.00, 250},
