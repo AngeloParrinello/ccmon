@@ -291,6 +291,35 @@ users can see session data.
 
 ---
 
+### T-2.2.6: Fetch model pricing from LiteLLM
+
+**Description**: Replace hardcoded model prices with dynamic
+pricing fetched from LiteLLM's public pricing JSON, with a
+24-hour local cache and hardcoded fallback.
+
+**What to do**:
+- Fetch pricing from:
+  `https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json`
+- Parse `input_cost_per_token`, `output_cost_per_token`,
+  `cache_creation_input_token_cost`,
+  `cache_read_input_token_cost` for each model entry
+- Cache parsed pricing to `~/.cache/ccmon/litellm-pricing.json`
+  with a 24-hour TTL; skip network fetch on cache hit
+- On network failure or parse error, fall back silently to
+  hardcoded prices in `pricing.go`
+- Model lookup: try exact name, then strip provider prefix
+  (e.g. `anthropic/claude-opus-4-6` → `claude-opus-4-6`)
+- No new CLI flags — transparent to the user
+
+**Acceptance criteria**:
+- [ ] Prices fetched from LiteLLM on first run
+- [ ] Cache written to `~/.cache/ccmon/litellm-pricing.json`
+- [ ] Second run within 24h uses cache (no network call)
+- [ ] Network failure falls back to hardcoded prices silently
+- [ ] Existing `CalculateCost` signature unchanged
+
+---
+
 ---
 
 ## Epic 2.3 — Weekly Aggregation

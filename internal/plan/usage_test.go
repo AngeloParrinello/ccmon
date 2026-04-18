@@ -13,7 +13,7 @@ func TestComputeUsage(t *testing.T) {
 	t.Run("correct percentages for all three metrics", func(t *testing.T) {
 		s := &session.Session{
 			TokenCounts: session.TokenCounts{
-				Input:  9_500,
+				Input:  22_000,
 				Output: 0,
 			},
 			CostUSD:           9.00,
@@ -37,7 +37,7 @@ func TestComputeUsage(t *testing.T) {
 	t.Run("values can exceed 100%", func(t *testing.T) {
 		s := &session.Session{
 			TokenCounts: session.TokenCounts{
-				Input:  38_000,
+				Input:  50_000,
 				Output: 0,
 			},
 			CostUSD:           36.00,
@@ -65,10 +65,10 @@ func TestComputeUsage(t *testing.T) {
 				CacheRead:     2_000,
 			},
 		}
-		// 8_000 / 19_000 * 100 ≈ 42.105
+		// 8_000 / 44_000 * 100 ≈ 18.18
 		got := ComputeUsage(s, pro)
-		if math.Floor(got.TokenUsagePercent*100)/100 != 42.10 {
-			t.Errorf("got %.2f, want 42.10", got.TokenUsagePercent)
+		if math.Floor(got.TokenUsagePercent*100)/100 != 18.18 {
+			t.Errorf("got %.2f, want 18.18", got.TokenUsagePercent)
 		}
 	})
 }

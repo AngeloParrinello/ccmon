@@ -12,7 +12,7 @@ type Plan struct {
 var plans = map[string]*Plan{
 	"pro": {
 		Name:         "Pro",
-		TokenLimit:   19_000,
+		TokenLimit:   44_000,
 		CostLimitUSD: 18.00,
 		MessageLimit: 250,
 	},

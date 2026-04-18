@@ -13,6 +13,7 @@ import (
 	"github.com/AngeloParrinello/ccmon/internal/model"
 	"github.com/AngeloParrinello/ccmon/internal/parser"
 	"github.com/AngeloParrinello/ccmon/internal/pricing"
+	"github.com/AngeloParrinello/ccmon/internal/session"
 	"github.com/joho/godotenv"
 )
 
@@ -58,11 +59,37 @@ func main() {
 
 func runWithConfig(cfg internalcli.Config) error {
 	switch cfg.View {
+	case internalcli.ViewSession:
+		return runSessionView()
 	case internalcli.ViewDaily:
 		return runDailyView()
 	default:
 		return fmt.Errorf("unsupported view: %s", cfg.View)
 	}
+}
+
+func runSessionView() error {
+	paths, err := discovery.FindJSONLFiles()
+	if err != nil {
+		return err
+	}
+
+	entries, err := parser.AggregateAllFiles(paths, time.Now().Add(-24*time.Hour))
+	if err != nil {
+		return err
+	}
+
+	sessions := session.GroupIntoSessions(entries)
+	session.MarkActiveSession(sessions, time.Now())
+
+	for _, s := range sessions {
+		if s.IsGap {
+			continue
+		}
+		display.PrintSessionSummary(os.Stdout, s)
+		fmt.Fprintln(os.Stdout)
+	}
+	return nil
 }
 
 func runDailyView() error {
@@ -76,7 +103,7 @@ func runDailyView() error {
 		return err
 	}
 
-	// TODO: use Model across all the codebase instead of stringly-typed model names.
+	// TODO: use Model across all the codebase instead of strongly-typed model names.
 	stats := make(map[string]display.ModelStats)
 	for _, e := range entries {
 		m := model.NormalizeModelName(e.Message.Model)

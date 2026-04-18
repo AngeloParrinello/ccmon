@@ -17,8 +17,8 @@ func TestExecute_DefaultView(t *testing.T) {
 		io.Discard,
 		func(cfg Config) error {
 			called = true
-			if cfg.View != ViewDaily {
-				t.Fatalf("expected default view %q, got %q", ViewDaily, cfg.View)
+			if cfg.View != ViewSession {
+				t.Fatalf("expected default view %q, got %q", ViewSession, cfg.View)
 			}
 			if cfg.ShowVersion {
 				t.Fatalf("expected ShowVersion=false")
@@ -32,6 +32,25 @@ func TestExecute_DefaultView(t *testing.T) {
 	}
 	if !called {
 		t.Fatalf("expected run handler to be called")
+	}
+}
+
+func TestExecute_ViewSessionAccepted(t *testing.T) {
+	err := Execute(
+		context.Background(),
+		[]string{"ccmon", "--view", "session"},
+		"v1.2.3",
+		io.Discard,
+		io.Discard,
+		func(cfg Config) error {
+			if cfg.View != ViewSession {
+				t.Fatalf("expected view %q, got %q", ViewSession, cfg.View)
+			}
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
 	}
 }
 
@@ -153,8 +172,8 @@ func TestExecute_PlanProFlag(t *testing.T) {
 			if cfg.Plan.Name != "Pro" {
 				t.Fatalf("expected \"Pro\", got %q", cfg.Plan.Name)
 			}
-			if cfg.Plan.TokenLimit != 19_000 {
-				t.Fatalf("expected 19000 tokens, got %d", cfg.Plan.TokenLimit)
+			if cfg.Plan.TokenLimit != 44_000 {
+				t.Fatalf("expected 44000 tokens, got %d", cfg.Plan.TokenLimit)
 			}
 			return nil
 		},
