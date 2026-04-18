@@ -13,6 +13,7 @@ import (
 	"github.com/AngeloParrinello/ccmon/internal/model"
 	"github.com/AngeloParrinello/ccmon/internal/parser"
 	"github.com/AngeloParrinello/ccmon/internal/pricing"
+	"github.com/AngeloParrinello/ccmon/internal/quota"
 	"github.com/AngeloParrinello/ccmon/internal/session"
 	"github.com/joho/godotenv"
 )
@@ -63,9 +64,24 @@ func runWithConfig(cfg internalcli.Config) error {
 		return runSessionView()
 	case internalcli.ViewDaily:
 		return runDailyView()
+	case internalcli.ViewQuota:
+		return runQuotaView()
 	default:
 		return fmt.Errorf("unsupported view: %s", cfg.View)
 	}
+}
+
+func runQuotaView() error {
+	token, err := quota.GetToken()
+	if err != nil {
+		return err
+	}
+	usage, err := quota.Fetch(token)
+	if err != nil {
+		return err
+	}
+	display.PrintQuotaSummary(os.Stdout, usage)
+	return nil
 }
 
 func runSessionView() error {
