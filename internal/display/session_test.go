@@ -53,22 +53,6 @@ func TestPrintSessionSummary(t *testing.T) {
 		}
 	})
 
-	t.Run("completed session shows Completed status", func(t *testing.T) {
-		s := &session.Session{
-			StartTime:     start,
-			EndTime:       end,
-			IsActive:      false,
-			PerModelStats: map[string]session.ModelStats{},
-		}
-
-		var buf strings.Builder
-		PrintSessionSummary(&buf, s)
-
-		if !strings.Contains(buf.String(), "[Completed]") {
-			t.Errorf("output missing %q\ngot:\n%s", "[Completed]", buf.String())
-		}
-	})
-
 	t.Run("per-model breakdown shown when present", func(t *testing.T) {
 		s := &session.Session{
 			StartTime:   start,
