@@ -1,8 +1,13 @@
 package pricing
 
-import "github.com/AngeloParrinello/ccmon/internal/parser"
+import (
+	"log/slog"
+	"strings"
 
-// Price Model price per millions tokens in USD
+	"github.com/AngeloParrinello/ccmon/internal/parser"
+)
+
+// Price is the model price per million tokens in USD.
 type Price struct {
 	Input         float32
 	Output        float32
@@ -10,8 +15,8 @@ type Price struct {
 	CacheRead     float32
 }
 
-// This could be loaded from a config file, but for the time being, hardcoding it here for simplicity
-var models = map[string]Price{
+// hardcoded is the fallback when LiteLLM is unavailable.
+var hardcoded = map[string]Price{
 	"opus": {
 		Input:         15.0,
 		Output:        75.0,
@@ -33,11 +38,7 @@ var models = map[string]Price{
 }
 
 func CalculateCost(usage *parser.Usage, model string) float32 {
-	price, ok := models[model]
-	if !ok {
-		// Unknown model, default to sonnet pricing
-		price = models["sonnet"]
-	}
+	price := getPrice(model)
 
 	inputCost := float32(usage.InputTokens) / 1_000_000 * price.Input
 	outputCost := float32(usage.OutputTokens) / 1_000_000 * price.Output
@@ -45,4 +46,22 @@ func CalculateCost(usage *parser.Usage, model string) float32 {
 	cacheReadCost := float32(usage.CacheReadInputTokens) / 1_000_000 * price.CacheRead
 
 	return inputCost + outputCost + cacheCreationCost + cacheReadCost
+}
+
+func getPrice(model string) Price {
+	// Try to get the liteLLM prices
+	if liteLLMPrices != nil {
+		if price, ok := lookupLiteLLMPrices(liteLLMPrices, model); ok {
+			return price
+		}
+	}
+
+	// Try to get hardcoded ones
+	if price, ok := hardcoded[strings.ToLower(model)]; ok {
+		return price
+	}
+
+	// Otherwise fallback on sonnet hardcoded prices
+	slog.Warn("price not found for model, using sonnet as fallback", "model", model)
+	return hardcoded["sonnet"]
 }
