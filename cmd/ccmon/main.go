@@ -41,6 +41,8 @@ func main() {
 	})
 	slog.SetDefault(slog.New(logHandler))
 
+	pricing.LoadPrices()
+
 	err = internalcli.Execute(
 		// For a CLI it's fine (it never times out or cancels)
 		// If in future we add file I/O, network calls, or long-running operations
@@ -122,21 +124,16 @@ func runDailyView() error {
 		return err
 	}
 
-	// TODO: use Model across all the codebase instead of strongly-typed model names.
 	stats := make(map[string]display.ModelStats)
 	for _, e := range entries {
-		m := model.NormalizeModelName(e.Message.Model)
-		if m == model.UnknownModel {
-			continue
-		}
-		name := m.String()
-		s := stats[name]
+		modelName := model.NormalizeModelName(e.Message.Model).String()
+		s := stats[modelName]
 		s.InputTokens += e.Message.Usage.InputTokens
 		s.OutputTokens += e.Message.Usage.OutputTokens
 		s.CacheCreationTokens += e.Message.Usage.CacheCreationInputTokens
 		s.CacheReadTokens += e.Message.Usage.CacheReadInputTokens
-		s.Cost += pricing.CalculateCost(e.Message.Usage, name)
-		stats[name] = s
+		s.Cost += pricing.CalculateCost(e.Message.Usage, e.Message.Model)
+		stats[modelName] = s
 	}
 
 	display.PrintDailySummary(os.Stdout, stats)
