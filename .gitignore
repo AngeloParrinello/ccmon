@@ -9,6 +9,7 @@
 /bin/
 /dist/
 main
+ccmon
 
 # Go toolchain
 *.test
