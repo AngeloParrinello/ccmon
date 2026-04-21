@@ -36,7 +36,6 @@ func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
 		}
 
 		if strings.TrimSpace(textLine) == "" {
-			slog.Debug("empty line, skipping")
 			continue // Skip empty lines
 		}
 
@@ -46,7 +45,6 @@ func ParseJsonlFile(path string, hoursBack time.Time) ([]*RawEntry, error) {
 		}
 
 		if entry == nil {
-			slog.Debug("entry is nil, skipping")
 			continue
 		}
 
@@ -64,13 +62,13 @@ func ParseSingleJSONLine(line string) (*RawEntry, error) {
 		return nil, err
 	}
 
+	// If the message is missing, skip this entry
 	if entry.Message == nil {
-		slog.Debug("Warning: missing message")
 		return nil, nil
 	}
 
+	// If the message's role is not assistant, skip this entry
 	if entry.Message.Role != "assistant" {
-		slog.Debug("Warning: skipping entry with role:", "line", entry.Message.Role)
 		return nil, nil
 	}
 

@@ -15,7 +15,7 @@ func TestModelNameNormalized(t *testing.T) {
 		{name: "sonnet latest variant", input: "Claude-3.7-Sonnet-Latest", expected: Sonnet},
 		{name: "haiku", input: "claude-3-haiku-20240307", expected: Haiku},
 		{name: "case-insensitive", input: "CLAUDE-3-OPUS", expected: Opus},
-		{name: "unknown", input: "claude-4-lyric", expected: UnknownModel},
+		{name: "unknown", input: "claude-4-lyric", expected: Sonnet},
 	}
 
 	for _, test := range tests {

@@ -8,11 +8,9 @@ import (
 type Model int
 
 const (
-	UnknownModel Model = iota
+	Sonnet Model = iota
 
 	Opus
-
-	Sonnet
 
 	Haiku
 )
@@ -29,7 +27,7 @@ func (m Model) String() string {
 		return "Haiku"
 
 	default:
-		return "Unknown"
+		return "Sonnet"
 	}
 }
 
@@ -47,7 +45,7 @@ func NormalizeModelName(name string) Model {
 		return Haiku
 
 	default:
-		slog.Warn("unknown model name, skipping", "model", name)
-		return UnknownModel
+		slog.Warn("unknown model name, default to sonnet", "model", name)
+		return Sonnet
 	}
 }
