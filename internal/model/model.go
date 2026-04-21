@@ -8,11 +8,9 @@ import (
 type Model int
 
 const (
-	UnknownModel Model = iota
+	Sonnet Model = iota
 
 	Opus
-
-	Sonnet
 
 	Haiku
 )
