@@ -138,3 +138,75 @@ func TestExecute_InvalidViewRejected(t *testing.T) {
 		t.Fatalf("expected invalid view error, got %v", err)
 	}
 }
+
+func TestExecute_RefreshRateDefault(t *testing.T) {
+	err := Execute(
+		context.Background(),
+		[]string{"ccmon"},
+		"v1.2.3",
+		io.Discard,
+		io.Discard,
+		func(cfg Config) error {
+			if cfg.RefreshRate != 10 {
+				t.Fatalf("expected default refresh rate 10, got %d", cfg.RefreshRate)
+			}
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestExecute_RefreshRateCustom(t *testing.T) {
+	err := Execute(
+		context.Background(),
+		[]string{"ccmon", "--refresh-rate", "5"},
+		"v1.2.3",
+		io.Discard,
+		io.Discard,
+		func(cfg Config) error {
+			if cfg.RefreshRate != 5 {
+				t.Fatalf("expected refresh rate 5, got %d", cfg.RefreshRate)
+			}
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestExecute_RefreshRateTooLow(t *testing.T) {
+	err := Execute(
+		context.Background(),
+		[]string{"ccmon", "--refresh-rate", "0"},
+		"v1.2.3",
+		io.Discard,
+		io.Discard,
+		func(Config) error { return nil },
+	)
+	if err == nil {
+		t.Fatal("expected error for refresh-rate=0")
+	}
+	if !strings.Contains(err.Error(), "--refresh-rate") {
+		t.Fatalf("expected --refresh-rate in error, got: %v", err)
+	}
+}
+
+func TestExecute_RefreshRateTooHigh(t *testing.T) {
+	err := Execute(
+		context.Background(),
+		[]string{"ccmon", "--refresh-rate", "61"},
+		"v1.2.3",
+		io.Discard,
+		io.Discard,
+		func(Config) error { return nil },
+	)
+	if err == nil {
+		t.Fatal("expected error for refresh-rate=61")
+	}
+	if !strings.Contains(err.Error(), "--refresh-rate") {
+		t.Fatalf("expected --refresh-rate in error, got: %v", err)
+	}
+}

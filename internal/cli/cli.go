@@ -23,6 +23,7 @@ func getAllowedViews() []string {
 type Config struct {
 	View        string
 	ShowVersion bool
+	RefreshRate int
 }
 
 // Execute parses arguments and runs the selected view handler.
@@ -68,11 +69,17 @@ func NewCommand(
 				Value: ViewSession,
 				Usage: "select view mode (supported: session, daily, quota)",
 			},
+			&urfavecli.IntFlag{
+				Name:  "refresh-rate",
+				Value: 10,
+				Usage: "data refresh interval in seconds",
+			},
 		},
 		Action: func(ctx context.Context, cmd *urfavecli.Command) error {
 			cfg := Config{
 				ShowVersion: cmd.Bool("version"),
 				View:        cmd.String("view"),
+				RefreshRate: cmd.Int("refresh-rate"),
 			}
 
 			if cfg.ShowVersion {
@@ -84,9 +91,20 @@ func NewCommand(
 				return err
 			}
 
+			if err := validateRefreshRate(cfg.RefreshRate); err != nil {
+				return err
+			}
+
 			return run(cfg)
 		},
 	}
+}
+
+func validateRefreshRate(rate int) error {
+	if rate < 1 || rate > 60 {
+		return fmt.Errorf("--refresh-rate must be between 1 and 60, got %d", rate)
+	}
+	return nil
 }
 
 func validateView(view string) error {
