@@ -42,5 +42,6 @@ test: add edge case coverage
 3. Run `just dev` (runs fmt, lint, test)
 4. Push and open PR against `main`
 5. Describe what changed and why
+6. GitHub Actions CI will run automatically—all checks must pass
 
 No force pushes to main.
